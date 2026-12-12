@@ -1,0 +1,11 @@
+{
+  "ping_interval_s": 2.5,
+  "speedtest_interval_s": 1200,
+  "speedtest_paused": false,
+  "ping_targets": ["1.1.1.1", "8.8.8.8", "9.9.9.9"],
+  "dns_check_host": "one.one.one.one",
+  "http_check_url": "https://cp.cloudflare.com/",
+  "dish_grpc_addr": "192.168.100.1:9200",
+  "dish_poll_interval_s": 3.0,
+  "keep_awake": true
+}
