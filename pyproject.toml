@@ -1,0 +1,9 @@
+[project]
+name = "starlink-monitor"
+version = "1.0.0"
+description = "Windows desktop monitor for Starlink Mini speed, uptime, and stability"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

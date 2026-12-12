@@ -1,0 +1,130 @@
+syntax = "proto3";
+
+// Read-only subset of the Starlink user-terminal local API (192.168.100.1:9200).
+// Field numbers match the device so unknown firmware fields are ignored.
+package SpaceX.API.Device;
+
+service Device {
+  rpc Handle(Request) returns (Response);
+}
+
+message GetStatusRequest {}
+message GetHistoryRequest {}
+message GetDeviceInfoRequest {}
+
+message Request {
+  uint64 id = 1;
+  oneof request {
+    GetStatusRequest get_status = 1004;
+    GetHistoryRequest get_history = 1007;
+    GetDeviceInfoRequest get_device_info = 1008;
+  }
+}
+
+message Response {
+  uint64 id = 1;
+  oneof response {
+    GetDeviceInfoResponse get_device_info = 1004;
+    DishGetStatusResponse dish_get_status = 2004;
+    DishGetHistoryResponse dish_get_history = 2006;
+  }
+}
+
+message DeviceInfo {
+  string id = 1;
+  string hardware_version = 2;
+  string software_version = 3;
+  string country_code = 4;
+  int32 utc_offset_s = 5;
+  int32 bootcount = 8;
+  string manufactured_version = 11;
+}
+
+message DeviceState {
+  uint64 uptime_s = 1;
+}
+
+message DishObstructionStats {
+  float fraction_obstructed = 1;
+  float valid_s = 4;
+  bool currently_obstructed = 5;
+  float avg_prolonged_obstruction_duration_s = 6;
+  float avg_prolonged_obstruction_interval_s = 7;
+  float time_obstructed = 9;
+  uint32 patches_valid = 10;
+}
+
+message DishAlerts {
+  bool motors_stuck = 1;
+  bool thermal_shutdown = 2;
+  bool thermal_throttle = 3;
+  bool unexpected_location = 4;
+  bool mast_not_near_vertical = 5;
+  bool slow_ethernet_speeds = 6;
+  bool install_pending = 8;
+  bool is_heating = 9;
+  bool power_supply_thermal_throttle = 10;
+  bool is_power_save_idle = 11;
+  bool lower_signal_than_predicted = 17;
+  bool slow_ethernet_speeds_100 = 18;
+  bool obstruction_map_reset = 19;
+  bool no_ethernet_link = 23;
+}
+
+message DishOutage {
+  enum Cause {
+    UNKNOWN = 0;
+    BOOTING = 1;
+    STOWED = 2;
+    THERMAL_SHUTDOWN = 3;
+    NO_SCHEDULE = 4;
+    NO_SATS = 5;
+    OBSTRUCTED = 6;
+    NO_DOWNLINK = 7;
+    NO_PINGS = 8;
+    ACTUATOR_ACTIVITY = 9;
+    CABLE_TEST = 10;
+    SLEEPING = 11;
+    SKY_SEARCH = 13;
+    INHIBIT_RF = 14;
+  }
+  Cause cause = 1;
+  int64 start_timestamp_ns = 2;
+  uint64 duration_ns = 3;
+  bool did_switch = 4;
+}
+
+enum UserMobilityClass {
+  STATIONARY = 0;
+  NOMADIC = 1;
+  MOBILE = 2;
+}
+
+message DishGetStatusResponse {
+  DeviceInfo device_info = 1;
+  DeviceState device_state = 2;
+  optional float pop_ping_drop_rate = 1003;
+  DishObstructionStats obstruction_stats = 1004;
+  DishAlerts alerts = 1005;
+  optional float downlink_throughput_bps = 1007;
+  optional float uplink_throughput_bps = 1008;
+  optional float pop_ping_latency_ms = 1009;
+  optional bool stow_requested = 1010;
+  optional float boresight_azimuth_deg = 1011;
+  optional float boresight_elevation_deg = 1012;
+  DishOutage outage = 1014;
+  optional int32 eth_speed_mbps = 1016;
+  optional UserMobilityClass mobility_class = 1017;
+  optional bool is_snr_above_noise_floor = 1018;
+  optional bool is_snr_persistently_low = 1022;
+  optional float signal_quality = 1057;
+}
+
+message DishGetHistoryResponse {
+  uint64 current = 1;
+  repeated DishOutage outages = 1009;
+}
+
+message GetDeviceInfoResponse {
+  DeviceInfo device_info = 1;
+}

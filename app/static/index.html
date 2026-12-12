@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Starlink Monitor</title>
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+  <div id="banner" class="banner" hidden></div>
+  <header class="top">
+    <div class="brand">
+      <span class="mark" aria-hidden="true"></span>
+      <div>
+        <h1>Starlink Monitor</h1>
+        <p class="sub">Mini · speed, uptime, and stability</p>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button id="keep-awake" type="button" class="ghost" aria-pressed="false">Keep awake</button>
+      <button id="pause-speed" type="button" class="ghost">Pause tests</button>
+      <button id="run-speed" type="button" class="primary">Run speed test</button>
+    </div>
+  </header>
+
+  <section class="hero" id="hero" data-state="pending">
+    <div class="hero-main">
+      <p class="eyebrow">Link</p>
+      <h2 id="hero-state" aria-live="polite">Waiting</h2>
+      <p id="hero-session" class="session">Starting the first probes…</p>
+      <div id="hero-targets" class="targets"></div>
+    </div>
+    <dl class="metrics">
+      <div><dt>Latency</dt><dd id="hero-latency">—</dd></div>
+      <div><dt>Jitter</dt><dd id="hero-jitter">—</dd></div>
+      <div><dt>Loss</dt><dd id="hero-loss">—</dd></div>
+      <div><dt>Download</dt><dd id="hero-down">—</dd></div>
+      <div><dt>Upload</dt><dd id="hero-up">—</dd></div>
+      <div><dt>Dish</dt><dd id="hero-dish">—</dd></div>
+    </dl>
+  </section>
+
+  <p id="dish-tip" class="tip" hidden></p>
+  <div id="speed-progress" class="progress" hidden>
+    <div class="progress-row">
+      <span id="speed-progress-label">Speed test</span>
+      <span id="speed-progress-pct"></span>
+    </div>
+    <div class="progress-track"><div id="speed-progress-bar"></div></div>
+  </div>
+
+  <section class="toolbar">
+    <div class="ranges" role="tablist" aria-label="Time range">
+      <button type="button" data-range="1h">1H</button>
+      <button type="button" data-range="6h">6H</button>
+      <button type="button" data-range="24h" class="active" aria-selected="true">24H</button>
+      <button type="button" data-range="3d">3D</button>
+      <button type="button" data-range="7d">7D</button>
+      <button type="button" data-range="all">All</button>
+    </div>
+    <div class="exports">
+      <span id="updated" class="muted">—</span>
+      <button id="export-csv" type="button">Export CSV</button>
+      <button id="export-json" type="button">Export JSON</button>
+    </div>
+  </section>
+
+  <section class="score" id="score">
+    <article><p>Uptime</p><strong id="score-uptime">—</strong><span id="score-coverage"></span></article>
+    <article><p>Outages</p><strong id="score-outages">—</strong><span id="score-micros"></span></article>
+    <article><p>Downtime</p><strong id="score-down">—</strong><span id="score-longest"></span></article>
+    <article><p>Latency</p><strong id="score-latency">—</strong><span id="score-latency-tail"></span></article>
+    <article><p>Download</p><strong id="score-download">—</strong><span id="score-download-range"></span></article>
+    <article><p>Upload</p><strong id="score-upload">—</strong><span id="score-upload-range"></span></article>
+  </section>
+
+  <section class="ready" id="ready" aria-label="Readiness"></section>
+
+  <section class="charts">
+    <article class="chart-card">
+      <header><h2>Latency and jitter</h2><div class="legend" id="legend-latency"></div></header>
+      <div class="chart-frame"><canvas id="chart-latency"></canvas></div>
+    </article>
+    <article class="chart-card">
+      <header><h2>Download and upload</h2><div class="legend" id="legend-speed"></div></header>
+      <div class="chart-frame"><canvas id="chart-speed"></canvas></div>
+    </article>
+    <article class="chart-card">
+      <header><h2>Packet loss and outages</h2><div class="legend" id="legend-loss"></div></header>
+      <div class="chart-frame"><canvas id="chart-loss"></canvas></div>
+    </article>
+    <article class="chart-card" id="dish-chart-card" hidden>
+      <header><h2>Dish obstruction and pop ping</h2><div class="legend" id="legend-dish"></div></header>
+      <div class="chart-frame"><canvas id="chart-dish"></canvas></div>
+    </article>
+  </section>
+
+  <section class="log">
+    <header class="log-head">
+      <h2>Outages and dropouts</h2>
+      <div class="filters">
+        <label>Kind
+          <select id="filter-kind">
+            <option value="all">All</option>
+            <option value="outage">Outages</option>
+            <option value="micro">Micro-dropouts</option>
+            <option value="dish">Dish reported</option>
+          </select>
+        </label>
+        <label>Severity
+          <select id="filter-severity">
+            <option value="all">All</option>
+            <option value="micro">Micro</option>
+            <option value="minor">Minor</option>
+            <option value="major">Major</option>
+            <option value="critical">Critical</option>
+          </select>
+        </label>
+      </div>
+    </header>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th><button type="button" data-sort="start">Start</button></th>
+            <th><button type="button" data-sort="duration">Duration</button></th>
+            <th><button type="button" data-sort="kind">Kind</button></th>
+            <th><button type="button" data-sort="severity">Severity</button></th>
+            <th>Reason</th>
+            <th>Dish</th>
+          </tr>
+        </thead>
+        <tbody id="outage-body"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="settings">
+    <h2>Settings</h2>
+    <p class="settings-note">Saved on this PC in the local database. Recorded samples stay in <code>data/</code> and are not part of the git repo.</p>
+    <form id="settings-form">
+      <label>Ping interval (seconds)
+        <input id="set-ping" type="number" min="1" max="120" step="0.5" required>
+      </label>
+      <label>Speed test interval (minutes)
+        <input id="set-speed" type="number" min="1" max="1440" step="1" required>
+      </label>
+      <label>Dish poll interval (seconds)
+        <input id="set-dish-interval" type="number" min="2" max="120" step="1" required>
+      </label>
+      <label class="wide">Ping targets
+        <input id="set-targets" type="text" required>
+      </label>
+      <label>DNS check host
+        <input id="set-dns" type="text" required>
+      </label>
+      <label>HTTP check URL
+        <input id="set-http" type="url" required>
+      </label>
+      <label>Dish gRPC address
+        <input id="set-dish" type="text" required>
+      </label>
+      <label class="check">
+        <input id="set-awake" type="checkbox">
+        Keep Windows awake (display may still sleep)
+      </label>
+      <div class="form-actions">
+        <button type="submit" class="primary">Save settings</button>
+        <span id="settings-msg" class="muted"></span>
+      </div>
+    </form>
+  </section>
+
+  <footer>
+    <span id="footer-version">Starlink Monitor</span>
+    <span>Logs: data/monitor.log</span>
+    <span id="toast" class="toast" hidden></span>
+  </footer>
+  <script src="/static/app.js"></script>
+</body>
+</html>
