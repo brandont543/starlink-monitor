@@ -29,11 +29,45 @@ $data = Join-Path $PSScriptRoot "data"
 if (-not (Test-Path $data)) {
     New-Item -ItemType Directory -Path $data | Out-Null
 }
+$urlFile = Join-Path $data "dashboard.url"
+if (Test-Path $urlFile) {
+    Remove-Item $urlFile
+}
 
 $pythonw = Join-Path $PSScriptRoot ".venv\Scripts\pythonw.exe"
 if (-not (Test-Path $pythonw)) {
     $pythonw = $venvPython
 }
 
+Write-Host "Starting the dashboard..."
 Start-Process -FilePath $pythonw -ArgumentList @("-m", "app") -WorkingDirectory $PSScriptRoot
-Write-Host "Starlink Monitor is starting. Logs: data\monitor.log"
+
+$ready = $false
+for ($try = 0; $try -lt 30; $try++) {
+    Start-Sleep -Seconds 1
+    if (-not (Test-Path $urlFile)) {
+        continue
+    }
+    $url = (Get-Content -LiteralPath $urlFile -Raw).Trim()
+    try {
+        $response = Invoke-WebRequest -UseBasicParsing -Uri ($url + "api/health") -TimeoutSec 2
+        if ($response.StatusCode -eq 200) {
+            $ready = $true
+            break
+        }
+    } catch {
+        continue
+    }
+}
+
+if (-not $ready) {
+    $log = Join-Path $data "monitor.log"
+    if (Test-Path $log) {
+        Write-Host "----- data\monitor.log -----"
+        Get-Content -LiteralPath $log -Tail 40
+    }
+    throw "The dashboard did not open. See data\monitor.log"
+}
+
+Write-Host "The dashboard is open. You can close this window."
+Write-Host "Starlink Monitor keeps running in the system tray."

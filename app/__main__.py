@@ -19,7 +19,7 @@ from app import __version__
 from app.api.server import create_app
 from app.config import default_data_dir
 from app.desktop import open_window, pick_port, wait_healthy
-from app.logsetup import configure_logging
+from app.logsetup import configure_logging, report_startup_failure, uvicorn_log_config
 from app.monitor.service import MonitorService
 from app.storage.db import Database
 
@@ -45,6 +45,7 @@ async def serve(port: int, holder: dict | None) -> None:
         port=port,
         log_level="info",
         access_log=False,
+        log_config=uvicorn_log_config(),
     )
     server = uvicorn.Server(config)
     if holder is not None:
@@ -58,14 +59,24 @@ async def serve(port: int, holder: dict | None) -> None:
 
 def main(argv: list[str] | None = None) -> int:
     os.environ.setdefault("GRPC_VERBOSITY", "ERROR")
+    try:
+        return _run(argv)
+    except Exception as exc:
+        report_startup_failure(f"Starlink Monitor failed to start.\n\n{exc}\n\nSee data\\monitor.log")
+        return 1
+
+
+def _run(argv: list[str] | None) -> int:
     args = build_parser().parse_args(argv)
-    configure_logging(default_data_dir())
+    folder = default_data_dir()
+    configure_logging(folder)
     try:
         port = pick_port(args.port)
     except RuntimeError as exc:
-        log.error("%s", exc)
+        report_startup_failure(str(exc))
         return 1
     url = f"http://127.0.0.1:{port}/"
+    (folder / "dashboard.url").write_text(url, encoding="utf-8")
     log.info("Starlink Monitor %s at %s", __version__, url)
     if args.headless:
         try:
@@ -91,6 +102,11 @@ def main(argv: list[str] | None = None) -> int:
         holder_service = holder.get("service")
         if holder_service is not None:
             holder_service.stop()
+        report_startup_failure(
+            "The dashboard did not start.\n\n"
+            f"{exc}\n\n"
+            "See data\\monitor.log"
+        )
         return 1
     open_window(url, holder, force_browser=args.browser, use_tray=not args.no_tray)
     thread.join(timeout=8)

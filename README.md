@@ -16,7 +16,7 @@ It is meant to sit on a PC you leave powered on. Internet checks keep running ev
    powershell -ExecutionPolicy Bypass -File .\start.ps1
    ```
 
-The launcher creates `.venv`, installs dependencies, and opens the dashboard. The first launch downloads packages, so it takes longer than the ones after it.
+The launcher creates `.venv`, installs dependencies, and opens the dashboard. The first launch downloads packages, so it takes longer than the ones after it. When the window is up, close the black console. The app keeps running in the system tray, so you do not leave a terminal open.
 
 - The window uses Edge WebView2, which is already present on Windows 11 and on updated Windows 10. If WebView2 is missing, the app opens your default browser instead. You can install the [WebView2 runtime](https://developer.microsoft.com/microsoft-edge/webview2/) if you want the native window.
 - Closing the dashboard hides it to the system tray and monitoring continues. Use the tray icon to open it again or quit.
